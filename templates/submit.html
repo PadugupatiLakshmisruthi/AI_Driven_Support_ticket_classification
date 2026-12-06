@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}New ticket{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <h1 class="page-title">New support ticket</h1>
+  <p class="tagline">Describe the problem in detail. The category and priority are suggested as you type.</p>
+</div></div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <form method="post" class="panel" id="ticketForm">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="mb-3"><label class="form-label" for="subject">Subject</label>
+        <input class="form-control" id="subject" name="subject" required minlength="5" maxlength="200" placeholder="Short summary, e.g. Cannot log in to my account" value="{{ form.get('subject','') }}"></div>
+      <div class="mb-3"><label class="form-label" for="description">Description</label>
+        <textarea class="form-control" id="description" name="description" rows="7" required minlength="20" maxlength="5000" placeholder="What happened, what you tried, and any error message">{{ form.get('description','') }}</textarea>
+        <div class="form-text">Longer, clearer descriptions are classified more accurately.</div></div>
+      <div class="row">
+        <div class="col-md-6 mb-3"><label class="form-label" for="customer_name">Your name</label>
+          <input class="form-control" id="customer_name" name="customer_name" value="{{ form.get('customer_name', me.name) }}"></div>
+        <div class="col-md-6 mb-3"><label class="form-label" for="customer_email">Your email</label>
+          <input class="form-control" id="customer_email" name="customer_email" type="email" value="{{ form.get('customer_email', me.email) }}"></div>
+        <div class="col-md-6 mb-3"><label class="form-label" for="customer_phone">Phone (optional)</label>
+          <input class="form-control" id="customer_phone" name="customer_phone" value="{{ form.get('customer_phone','') }}"></div>
+        <div class="col-md-6 mb-3"><label class="form-label" for="category_hint">Your guess at the topic (optional)</label>
+          <select class="form-select" id="category_hint" name="category_hint">
+            <option value="">No idea</option>
+            {% for c in CATEGORIES %}<option {{ 'selected' if form.get('category_hint')==c }}>{{ c }}</option>{% endfor %}
+          </select></div>
+      </div>
+      <button class="btn btn-accent"><i class="bi bi-send me-1"></i>Submit ticket</button>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <div class="panel"><h2><i class="bi bi-stars"></i>AI suggestion</h2>
+      <div id="preview" class="preview idle" aria-live="polite"><i class="bi bi-keyboard me-1"></i>Keep typing the description. The suggested category and priority will show here.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const subject=document.getElementById('subject'), desc=document.getElementById('description'),
+        box=document.getElementById('preview'), token="{{ csrf_token() }}",
+        CAT={{ CAT_ICONS|tojson }}, PRI={{ PRI_ICONS|tojson }},
+        IDLE='<i class="bi bi-keyboard me-1"></i>Keep typing the description. The suggested category and priority will show here.';
+  let timer=null;
+  function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+  async function run(){
+    try{
+      const r=await fetch("{{ url_for('api_predict') }}",{method:'POST',
+        headers:{'Content-Type':'application/json','X-CSRF-Token':token},
+        body:JSON.stringify({subject:subject.value,description:desc.value})});
+      const d=await r.json();
+      if(!d.ready){box.className='preview idle';box.innerHTML=IDLE;return;}
+      box.className='preview';
+      box.innerHTML=
+        '<div class="mb-3"><div class="small sub mb-1">Suggested category</div><span class="cat-chip big"><i class="bi '+esc(CAT[d.category]||'bi-tag')+'"></i>'+esc(d.category)+'</span></div>'+
+        '<div class="mb-3"><div class="small sub mb-1">Suggested priority</div><span class="badge-pri big pri-'+esc(d.priority)+'"><i class="bi '+esc(PRI[d.priority]||'bi-circle')+'"></i>'+esc(d.priority)+'</span></div>'+
+        '<div class="reason mb-3">'+esc(d.reason)+'</div>'+
+        '<div class="small sub">Next best: '+d.top3.slice(1).map(x=>esc(x[0])).join(', ')+'</div>'+
+        (d.needs_review?'<div class="review-flag mt-2"><i class="bi bi-flag-fill"></i>Low confidence: staff will review this ticket.</div>':'');
+    }catch(e){box.textContent='Suggestion unavailable. You can still submit the ticket.';}
+  }
+  function schedule(){clearTimeout(timer);timer=setTimeout(run,500);}
+  subject.addEventListener('input',schedule);desc.addEventListener('input',schedule);
+  if(desc.value) run();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_ui.html" import cat, pri, status %}
+{% block title %}Ticket #{{ t.id }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('tickets') }}" class="crumb"><i class="bi bi-arrow-left"></i>Back to tickets</a>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">#{{ t.id }} &middot; {{ t.subject }}</h1>
+    <div class="mt-2 d-flex flex-wrap gap-2">{{ cat(t.category) }}{{ pri(t.priority) }}{{ status(t.status) }}</div>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="panel mb-4"><h2><i class="bi bi-chat-left-text"></i>Description</h2><p class="desc">{{ t.description }}</p></div>
+    <div class="panel"><h2><i class="bi bi-journal-text"></i>Notes</h2>
+      {% for n in notes %}
+      <div class="note"><div class="avatar">{{ n.name[:1]|upper }}</div>
+        <div><div class="who">{{ n.name }} <span class="when">&middot; {{ n.created_at[:16] }}</span></div>{{ n.body }}</div></div>
+      {% else %}<p class="sub mb-0">No notes yet.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel mb-4"><h2><i class="bi bi-lightbulb"></i>Why this priority</h2>
+      <div class="reason">{{ t.priority_reason }}</div>
+      {% if me.role=='staff' %}
+      <p class="small sub mt-3 mb-0">Model margin {{ '%.2f'|format(t.confidence_margin) }}.
+        {% if t.needs_review %}<span class="review-flag d-block mt-1"><i class="bi bi-flag-fill"></i>Low confidence, please check the category.</span>{% endif %}
+        {% if t.corrected %}<span class="d-block mt-1">Category or priority was corrected by staff.</span>{% endif %}</p>
+      {% endif %}
+    </div>
+    <div class="panel mb-4"><h2><i class="bi bi-person-lines-fill"></i>Customer</h2>
+      <div class="kv"><i class="bi bi-person"></i><div>{{ t.customer_name }}</div></div>
+      <div class="kv"><i class="bi bi-envelope"></i><div>{{ t.customer_email }}</div></div>
+      {% if t.customer_phone %}<div class="kv"><i class="bi bi-telephone"></i><div>{{ t.customer_phone }}</div></div>{% endif %}
+      {% if t.category_hint %}<div class="kv"><i class="bi bi-question-circle"></i><div>Customer guessed: {{ t.category_hint }}</div></div>{% endif %}
+      <div class="kv"><i class="bi bi-clock"></i><div class="small sub">Created {{ t.created_at[:16] }}<br>Updated {{ t.updated_at[:16] }}</div></div>
+    </div>
+    {% if me.role=='staff' %}
+    <form method="post" class="panel">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <h2><i class="bi bi-sliders"></i>Update ticket</h2>
+      <label class="form-label" for="status">Status</label>
+      <select class="form-select mb-3" id="status" name="status">{% for s in STATUSES %}<option {{ 'selected' if s==t.status }}>{{ s }}</option>{% endfor %}</select>
+      <label class="form-label" for="category">Category</label>
+      <select class="form-select mb-3" id="category" name="category">{% for c in CATEGORIES %}<option {{ 'selected' if c==t.category }}>{{ c }}</option>{% endfor %}</select>
+      <label class="form-label" for="priority">Priority</label>
+      <select class="form-select mb-3" id="priority" name="priority">{% for p in PRIORITIES %}<option {{ 'selected' if p==t.priority }}>{{ p }}</option>{% endfor %}</select>
+      <label class="form-label" for="note">Add a note</label>
+      <textarea class="form-control mb-3" id="note" name="note" rows="3" maxlength="2000"></textarea>
+      <button class="btn btn-accent w-100"><i class="bi bi-check2 me-1"></i>Save changes</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

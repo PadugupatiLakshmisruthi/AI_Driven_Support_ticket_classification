@@ -1,0 +1,3 @@
+{% macro cat(c) %}<span class="cat-chip"><i class="bi {{ CAT_ICONS.get(c, 'bi-tag') }}"></i>{{ c }}</span>{% endmacro %}
+{% macro pri(p) %}<span class="badge-pri pri-{{ p }}"><i class="bi {{ PRI_ICONS.get(p, 'bi-circle') }}"></i>{{ p }}</span>{% endmacro %}
+{% macro status(s) %}<span class="pill st-{{ s|replace(' ', '') }}"><i class="bi {{ STATUS_ICONS.get(s, 'bi-circle') }}"></i>{{ s }}</span>{% endmacro %}

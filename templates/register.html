@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block auth %}
+<h2>Create your account</h2>
+<p class="sub mb-4">Customers submit and track tickets. Staff manage every ticket.</p>
+<form method="post">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="mb-3"><label class="form-label" for="name">Full name</label>
+    <div class="input-group"><span class="input-group-text"><i class="bi bi-person"></i></span>
+    <input class="form-control" id="name" name="name" required maxlength="80"></div></div>
+  <div class="mb-3"><label class="form-label" for="email">Email</label>
+    <div class="input-group"><span class="input-group-text"><i class="bi bi-envelope"></i></span>
+    <input class="form-control" id="email" name="email" type="email" required></div></div>
+  <div class="mb-3"><label class="form-label" for="password">Password (8+ characters)</label>
+    <div class="input-group"><span class="input-group-text"><i class="bi bi-lock"></i></span>
+    <input class="form-control" id="password" name="password" type="password" required minlength="8"></div></div>
+  <div class="mb-4"><label class="form-label" for="staff_code">Staff code (optional)</label>
+    <div class="input-group"><span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+    <input class="form-control" id="staff_code" name="staff_code" autocomplete="off"></div>
+    <div class="form-text">Leave empty to register as a customer.</div></div>
+  <button class="btn btn-accent w-100 py-2"><i class="bi bi-person-plus me-1"></i>Create account</button>
+  <p class="mt-3 mb-0 small text-center">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+</form>
+{% endblock %}

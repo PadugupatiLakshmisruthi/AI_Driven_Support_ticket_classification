@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error {{ e.code }}{% endblock %}
+{% block content %}
+<div class="panel empty"><i class="bi bi-exclamation-octagon"></i>
+  <h1 class="page-title mb-2">{{ e.code }}: {{ e.name }}</h1>
+  <p>{{ e.description }}</p>
+  <a class="btn btn-accent" href="{{ url_for('home') }}">Go to dashboard</a></div>
+{% endblock %}
+{% block auth %}{{ self.content() }}{% endblock %}

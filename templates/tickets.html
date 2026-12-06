@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_ui.html" import cat, pri, status %}
+{% block title %}{{ 'Dashboard' if me.role=='staff' else 'My tickets' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ 'Support Ticket Dashboard' if me.role=='staff' else 'My Support Tickets' }}</h1>
+    <p class="tagline">{{ APP_TITLE }}. Unresolved High priority tickets are listed first.</p>
+  </div>
+  <a class="btn btn-accent" href="{{ url_for('submit') }}"><i class="bi bi-plus-lg me-1"></i>New ticket</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="tile"><div class="tile-ico ico-total"><i class="bi bi-inboxes"></i></div><div><div class="n">{{ stats.total }}</div><div class="l">Total tickets</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="tile"><div class="tile-ico ico-open"><i class="bi bi-envelope-open"></i></div><div><div class="n">{{ stats.open }}</div><div class="l">Open</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="tile"><div class="tile-ico ico-high"><i class="bi bi-exclamation-triangle"></i></div><div><div class="n">{{ stats.high }}</div><div class="l">High priority, unresolved</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="tile"><div class="tile-ico ico-done"><i class="bi bi-check2-circle"></i></div><div><div class="n">{{ stats.resolved }}</div><div class="l">Resolved</div></div></div></div>
+</div>
+
+<form method="get" class="panel mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-3"><label class="form-label" for="q">Search</label>
+      <div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Subject, text or name"></div></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="category">Category</label>
+      <select class="form-select" id="category" name="category"><option value="">All</option>
+      {% for c in CATEGORIES %}<option {{ 'selected' if filters.category==c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="priority">Priority</label>
+      <select class="form-select" id="priority" name="priority"><option value="">All</option>
+      {% for p in PRIORITIES %}<option {{ 'selected' if filters.priority==p }}>{{ p }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2"><label class="form-label" for="status">Status</label>
+      <select class="form-select" id="status" name="status"><option value="">All</option>
+      {% for s in STATUSES %}<option {{ 'selected' if filters.status==s }}>{{ s }}</option>{% endfor %}</select></div>
+    {% if me.role=='staff' %}
+    <div class="col-6 col-lg-1"><div class="form-check mb-2">
+      <input class="form-check-input" type="checkbox" id="review" name="review" value="1" {{ 'checked' if review }}>
+      <label class="form-check-label small" for="review">Review</label></div></div>
+    {% endif %}
+    <div class="col-12 col-lg-2 d-grid"><button class="btn btn-accent"><i class="bi bi-funnel me-1"></i>Filter</button></div>
+  </div>
+</form>
+
+<div class="panel table-card"><div class="table-responsive">
+<table class="table tickets">
+  <thead><tr><th>#</th><th>Subject</th><th>Category</th><th>Priority</th><th>Status</th>{% if me.role=='staff' %}<th>Customer</th>{% endif %}<th>Created</th></tr></thead>
+  <tbody>
+  {% for t in rows %}
+    <tr class="{{ 'resolved' if t.status=='Resolved' }}">
+      <td class="tid">{{ t.id }}</td>
+      <td><a class="subject-link" href="{{ url_for('ticket_detail', ticket_id=t.id) }}">{{ t.subject }}</a>
+        {% if t.needs_review and me.role=='staff' %}<div class="review-flag"><i class="bi bi-flag-fill"></i>Needs review</div>{% endif %}</td>
+      <td>{{ cat(t.category) }}</td>
+      <td>{{ pri(t.priority) }}</td>
+      <td>{{ status(t.status) }}</td>
+      {% if me.role=='staff' %}<td>{{ t.customer_name }}</td>{% endif %}
+      <td class="small text-nowrap">{{ t.created_at[:16] }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7"><div class="empty"><i class="bi bi-inbox"></i>No tickets match.
+      <a href="{{ url_for('submit') }}">Create a ticket</a> or clear the filters.</div></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+
+{% if pages > 1 %}
+<nav class="mt-3" aria-label="Pages"><ul class="pagination">
+  {% for p in range(1, pages+1) %}
+  <li class="page-item {{ 'active' if p==page }}"><a class="page-link"
+    href="{{ url_for('tickets', page=p, q=q, category=filters.category, priority=filters.priority, status=filters.status, review=1 if review else None) }}">{{ p }}</a></li>
+  {% endfor %}
+</ul></nav>
+{% endif %}
+{% endblock %}
